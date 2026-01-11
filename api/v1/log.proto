@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package log.v1;
+
+option go_package = "github.com/yourusername/mr-logger/api/v1";
+
+// The Service definition
+service LogService {
+  // A simple RPC: Agent sends a batch of logs, Server returns success/fail
+  rpc SendLogBatch (LogBatchRequest) returns (LogResponse);
+}
+
+// The Data structures
+message LogBatchRequest {
+  string service_name = 1;
+  string host_name = 2;
+  repeated LogEntry entries = 3; // A list of logs
+}
+
+message LogEntry {
+  string level = 1;
+  string message = 2;
+  string timestamp = 3;
+  map<string, string> meta = 4; // Metadata key-values
+}
+
+message LogResponse {
+  bool success = 1;
+  string message = 2;
+}

@@ -1,0 +1,36 @@
+services:
+  # The Database
+  clickhouse:
+    image: clickhouse/clickhouse-server
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - ch_data:/var/lib/clickhouse
+
+  # MR LOGGER NODE 1 (The Collector)
+  mrlogger-1:
+    build: .
+    ports:
+      - "50051:50051" # gRPC Ingestion
+      - "8080:8080"   # HTTP API
+    depends_on:
+      - clickhouse
+    environment:
+      - CLICKHOUSE_ADDR=clickhouse:9000
+      - UPSTREAM_NODE= # Empty = I am the end of the chain
+
+  # MR LOGGER NODE 2 (The Relay / Chain Example)
+  # Acts as a "Sidecar" that forwards to Node 1
+  mrlogger-relay:
+    build: .
+    ports:
+      - "50052:50051" # Listens on 50052
+    depends_on:
+      - mrlogger-1
+    environment:
+      - CLICKHOUSE_ADDR=clickhouse:9000 # Can share DB or have its own
+      - UPSTREAM_NODE=mrlogger-1:50051  # CHAINS to Node 1
+
+volumes:
+  ch_data:
